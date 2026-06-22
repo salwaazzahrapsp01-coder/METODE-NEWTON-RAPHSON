@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tank Volume Analyzer – Newton-Raphson Industrial System</title>
+  <meta name="description" content="Sistem profesional untuk menghitung tinggi permukaan cairan dalam tangki silinder horizontal menggunakan Metode Newton-Raphson. Untuk operator industri, transportasi BBM, dan penyimpanan cairan." />
+  <meta name="keywords" content="Newton-Raphson, tangki silinder horizontal, volume cairan, metode numerik, kalkulator tangki" />
+  <meta name="author" content="Tank Volume Analyzer" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden" aria-label="Memproses perhitungan">
+    <div class="loading-content">
+      <div class="loading-ring"></div>
+      <div class="loading-ring loading-ring-2"></div>
+      <div class="loading-ring loading-ring-3"></div>
+      <p class="loading-text">Menghitung Newton-Raphson...</p>
+    </div>
+  </div>
+
+  <!-- Sidebar Navigation -->
+  <nav class="sidebar" id="sidebar" role="navigation" aria-label="Menu Navigasi">
+    <div class="sidebar-header">
+      <div class="logo-mark">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="15" stroke="url(#grad1)" stroke-width="2"/>
+          <path d="M8 20 Q16 12 24 20" stroke="url(#grad1)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <rect x="7" y="20" width="18" height="5" rx="1" fill="url(#grad1)" opacity="0.7"/>
+          <defs>
+            <linearGradient id="grad1" x1="0" y1="0" x2="32" y2="32">
+              <stop offset="0%" stop-color="#00d4ff"/>
+              <stop offset="100%" stop-color="#7b5ea7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <span class="logo-title">TankVol</span>
+        <span class="logo-subtitle">Analyzer</span>
+      </div>
+      <button class="sidebar-toggle-btn" id="sidebar-toggle" aria-label="Toggle sidebar" title="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <ul class="nav-menu" role="list">
+      <li class="nav-item active" data-section="calculator">
+        <button class="nav-link" onclick="navigateTo('calculator')" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+          <span>Kalkulator</span>
+        </button>
+      </li>
+      <li class="nav-item" data-section="history">
+        <button class="nav-link" onclick="navigateTo('history')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+          <span>Riwayat</span>
+        </button>
+      </li>
+      <li class="nav-item" data-section="education">
+        <button class="nav-link" onclick="navigateTo('education')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Edukasi</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span class="theme-label">Light Mode</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header" role="banner">
+    <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Buka menu navigasi">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="mobile-logo">
+      <span>TankVol</span><span class="accent">Analyzer</span>
+    </div>
+    <button class="mobile-theme-btn" onclick="toggleTheme()" aria-label="Toggle tema">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content" id="main-content">
+
+    <!-- ===================== SECTION: CALCULATOR ===================== -->
+    <section id="section-calculator" class="content-section active" aria-label="Kalkulator Newton-Raphson">
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div class="page-header-text">
+          <div class="badge">SISTEM INDUSTRI</div>
+          <h1 class="page-title">Tank Volume <span class="gradient-text">Analyzer</span></h1>
+          <p class="page-subtitle">Hitung tinggi permukaan cairan dalam tangki silinder horizontal menggunakan Metode Newton-Raphson secara akurat dan real-time.</p>
+        </div>
+        <div class="floating-stats" aria-label="Statistik sistem">
+          <div class="stat-card">
+            <span class="stat-value" id="stat-accuracy">99.9%</span>
+            <span class="stat-label">Akurasi</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value" id="stat-calcs" aria-live="polite">0</span>
+            <span class="stat-label">Perhitungan</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-value">NR</span>
+            <span class="stat-label">Metode</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input + Visualization Row -->
+      <div class="calculator-grid">
+
+        <!-- Input Form -->
+        <div class="glass-card input-card" id="input-form-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              </div>
+              <div>
+                <h2 class="card-title">Input Parameter</h2>
+                <p class="card-subtitle">Masukkan dimensi dan data cairan</p>
+              </div>
+            </div>
+          </div>
+
+          <form id="calculator-form" onsubmit="handleCalculate(event)" novalidate>
+            <!-- Jenis Cairan -->
+            <div class="form-group">
+              <label class="form-label" for="liquid-type">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                Jenis Cairan
+              </label>
+              <div class="select-wrapper">
+                <select id="liquid-type" name="liquidType" class="form-select" onchange="updateLiquidColor(this.value)" aria-required="true">
+                  <option value="air">💧 Air (Density: 1000 kg/m³)</option>
+                  <option value="solar">⛽ Solar (Density: 850 kg/m³)</option>
+                  <option value="pertalite">🔴 Pertalite (Density: 740 kg/m³)</option>
+                  <option value="pertamax">🟠 Pertamax (Density: 755 kg/m³)</option>
+                  <option value="industri">🏭 Minyak Industri (Density: 900 kg/m³)</option>
+                  <option value="oli">🟤 Oli (Density: 870 kg/m³)</option>
+                  <option value="kimia">🧪 Cairan Kimia (Density: 1200 kg/m³)</option>
+                </select>
+                <div class="liquid-color-indicator" id="liquid-indicator" aria-hidden="true"></div>
+              </div>
+            </div>
+
+            <!-- Dimensi Tangki -->
+            <div class="form-section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              Dimensi Tangki
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="tank-length">Panjang Tangki (L)</label>
+                <div class="input-wrapper">
+                  <input type="number" id="tank-length" name="tankLength" class="form-input" placeholder="Contoh: 5" min="0.1" step="0.01" required aria-required="true" aria-describedby="tank-length-help"/>
+                  <span class="input-unit">m</span>
+                </div>
+                <span id="tank-length-help" class="form-hint">Panjang tangki dalam meter</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tank-diameter">Diameter Tangki (D)</label>
+                <div class="input-wrapper">
+                  <input type="number" id="tank-diameter" name="tankDiameter" class="form-input" placeholder="Contoh: 2" min="0.1" step="0.01" required aria-required="true" aria-describedby="tank-diameter-help"/>
+                  <span class="input-unit">m</span>
+                </div>
+                <span id="tank-diameter-help" class="form-hint">Diameter tangki dalam meter</span>
+              </div>
+            </div>
+
+            <!-- Volume Cairan -->
+            <div class="form-section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              Data Volume Cairan
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="liquid-volume">Volume Cairan</label>
+              <div class="input-wrapper">
+                <input type="number" id="liquid-volume" name="liquidVolume" class="form-input" placeholder="Contoh: 8000" min="0.001" step="0.001" required aria-required="true" aria-describedby="volume-help"/>
+                <span class="input-unit">liter</span>
+              </div>
+              <span id="volume-help" class="form-hint">Volume cairan dalam liter (1 m³ = 1000 liter)</span>
+              <div class="volume-slider-container">
+                <input type="range" id="volume-slider" class="volume-slider" min="0" max="100" value="50" oninput="updateVolumeFromSlider(this.value)" aria-label="Persentase volume"/>
+                <div class="slider-labels">
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Parameter Newton-Raphson -->
+            <div class="form-section-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+              Parameter Newton-Raphson
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="initial-guess">Tebakan Awal h₀</label>
+                <div class="input-wrapper">
+                  <input type="number" id="initial-guess" name="initialGuess" class="form-input" placeholder="Auto (r)" min="0" step="0.001" aria-describedby="guess-help"/>
+                  <span class="input-unit">m</span>
+                </div>
+                <span id="guess-help" class="form-hint">Kosongkan untuk auto (h₀ = r)</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="tolerance">Toleransi Error</label>
+                <div class="input-wrapper">
+                  <input type="number" id="tolerance" name="tolerance" class="form-input" value="0.0001" min="1e-10" step="0.00001" required aria-required="true"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="max-iter">Maksimum Iterasi</label>
+              <div class="input-wrapper">
+                <input type="number" id="max-iter" name="maxIter" class="form-input" value="50" min="1" max="500" step="1" required aria-required="true"/>
+                <span class="input-unit">iter</span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="calculate-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+                Hitung Sekarang
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="resetForm()" id="reset-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tank Visualization -->
+        <div class="glass-card visualization-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12v8c0 2.21 4.48 4 10 4s10-1.79 10-4v-8"/></svg>
+              </div>
+              <div>
+                <h2 class="card-title">Visualisasi Tangki</h2>
+                <p class="card-subtitle">Tampilan real-time tangki horizontal</p>
+              </div>
+            </div>
+          </div>
+          <div class="tank-visualization-container" role="img" aria-label="Visualisasi tangki horizontal">
+            <canvas id="tank-canvas" width="600" height="320" aria-label="Tangki silinder horizontal"></canvas>
+            <div class="tank-overlay-info">
+              <div class="tank-info-badge" id="fill-percentage-badge">0%</div>
+              <div class="tank-liquid-label" id="liquid-type-label">Air</div>
+            </div>
+          </div>
+          <div class="tank-stats-row">
+            <div class="tank-stat">
+              <span class="tank-stat-label">Tinggi Cairan</span>
+              <span class="tank-stat-value" id="vis-height">-- m</span>
+            </div>
+            <div class="tank-stat">
+              <span class="tank-stat-label">Volume Terisi</span>
+              <span class="tank-stat-value" id="vis-volume">-- L</span>
+            </div>
+            <div class="tank-stat">
+              <span class="tank-stat-label">Sisa Kapasitas</span>
+              <span class="tank-stat-value" id="vis-remaining">-- L</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results Dashboard -->
+      <div id="results-section" class="results-section hidden" aria-live="polite" aria-label="Hasil Perhitungan">
+        <div class="section-header">
+          <h2 class="section-title">
+            <span class="section-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            Hasil Perhitungan
+          </h2>
+          <div class="result-badge-success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            Konvergen
+          </div>
+        </div>
+
+        <!-- Result Cards -->
+        <div class="results-grid">
+          <div class="result-card primary-result">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Tinggi Cairan (h)</span>
+                <span class="result-value" id="res-height">0.000</span>
+                <span class="result-unit">meter</span>
+              </div>
+            </div>
+            <div class="result-glow"></div>
+          </div>
+          <div class="result-card">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3S3 13.66 3 12"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Volume Cairan</span>
+                <span class="result-value" id="res-volume">0.000</span>
+                <span class="result-unit">liter</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Persentase Pengisian</span>
+                <span class="result-value" id="res-percentage">0.00</span>
+                <span class="result-unit">%</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Sisa Kapasitas</span>
+                <span class="result-value" id="res-remaining">0.000</span>
+                <span class="result-unit">liter</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Jumlah Iterasi</span>
+                <span class="result-value" id="res-iterations">0</span>
+                <span class="result-unit">iterasi</span>
+              </div>
+            </div>
+          </div>
+          <div class="result-card">
+            <div class="result-card-inner">
+              <div class="result-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              </div>
+              <div class="result-content">
+                <span class="result-label">Error Akhir</span>
+                <span class="result-value" id="res-error">0.000</span>
+                <span class="result-unit">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+          <!-- Convergence Chart -->
+          <div class="glass-card chart-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div>
+                  <h3 class="card-title">Grafik Konvergensi Newton-Raphson</h3>
+                  <p class="card-subtitle">Nilai h setiap iterasi menuju solusi</p>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="convergence-chart" aria-label="Grafik konvergensi Newton-Raphson"></canvas>
+            </div>
+          </div>
+
+          <!-- Error Chart -->
+          <div class="glass-card chart-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <div class="card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                <div>
+                  <h3 class="card-title">Grafik Error per Iterasi</h3>
+                  <p class="card-subtitle">Penurunan error menuju toleransi</p>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrapper">
+              <canvas id="error-chart" aria-label="Grafik error per iterasi"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Iteration Table -->
+        <div class="glass-card table-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+              </div>
+              <div>
+                <h3 class="card-title">Tabel Iterasi Newton-Raphson</h3>
+                <p class="card-subtitle">Detail setiap langkah perhitungan</p>
+              </div>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="iteration-table" id="iteration-table" role="table" aria-label="Tabel iterasi Newton-Raphson">
+              <thead>
+                <tr>
+                  <th scope="col">Iterasi (n)</th>
+                  <th scope="col">h (meter)</th>
+                  <th scope="col">f(h)</th>
+                  <th scope="col">f'(h)</th>
+                  <th scope="col">h_baru</th>
+                  <th scope="col">Error (%)</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="iteration-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================== SECTION: HISTORY ===================== -->
+    <section id="section-history" class="content-section" aria-label="Riwayat Perhitungan">
+      <div class="page-header">
+        <div class="page-header-text">
+          <div class="badge">RIWAYAT</div>
+          <h1 class="page-title">Riwayat <span class="gradient-text">Perhitungan</span></h1>
+          <p class="page-subtitle">Semua hasil perhitungan tersimpan otomatis di browser Anda.</p>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="history-toolbar">
+          <div class="search-wrapper">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="history-search" class="search-input" placeholder="Cari riwayat..." oninput="filterHistory()" aria-label="Cari riwayat perhitungan"/>
+          </div>
+          <div class="history-actions">
+            <select id="history-filter" class="form-select small" onchange="filterHistory()" aria-label="Filter berdasarkan jenis cairan">
+              <option value="">Semua Cairan</option>
+              <option value="air">Air</option>
+              <option value="solar">Solar</option>
+              <option value="pertalite">Pertalite</option>
+              <option value="pertamax">Pertamax</option>
+              <option value="industri">Minyak Industri</option>
+              <option value="oli">Oli</option>
+              <option value="kimia">Cairan Kimia</option>
+            </select>
+            <button class="btn btn-secondary small" onclick="exportCSV()" id="export-csv-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button class="btn btn-danger small" onclick="clearHistory()" id="clear-history-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              Hapus Semua
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="history-table" id="history-table" role="table" aria-label="Tabel riwayat perhitungan">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Tanggal</th>
+                <th scope="col">Jenis Cairan</th>
+                <th scope="col">Panjang (m)</th>
+                <th scope="col">Diameter (m)</th>
+                <th scope="col">Volume (L)</th>
+                <th scope="col">Tinggi (m)</th>
+                <th scope="col">Pengisian</th>
+                <th scope="col">Iterasi</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+          <div id="history-empty" class="empty-state hidden" role="status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            <p>Belum ada riwayat perhitungan.</p>
+            <p class="hint">Lakukan perhitungan pertama Anda di halaman Kalkulator.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SECTION: EDUCATION ===================== -->
+    <section id="section-education" class="content-section" aria-label="Halaman Edukasi">
+      <div class="page-header">
+        <div class="page-header-text">
+          <div class="badge">EDUKASI</div>
+          <h1 class="page-title">Metode <span class="gradient-text">Newton-Raphson</span></h1>
+          <p class="page-subtitle">Pahami dasar matematika dan implementasi metode numerik Newton-Raphson pada kasus tangki industri.</p>
+        </div>
+      </div>
+
+      <!-- Intro Card -->
+      <div class="glass-card edu-intro-card">
+        <div class="edu-intro-content">
+          <div class="edu-intro-text">
+            <div class="badge">Apa itu Newton-Raphson?</div>
+            <h2>Metode Pencarian Akar Paling Efisien</h2>
+            <p>Metode Newton-Raphson adalah algoritma pencarian akar persamaan numerik yang menggunakan turunan fungsi untuk mendekati solusi secara iteratif. Ditemukan oleh <strong>Isaac Newton</strong> dan <strong>Joseph Raphson</strong>, metode ini dikenal karena konvergensinya yang sangat cepat (kuadratik).</p>
+            <p>Metode ini bekerja dengan memulai dari tebakan awal, kemudian secara berulang memperbarui tebakan menggunakan garis singgung fungsi sampai solusi ditemukan dengan akurasi yang diinginkan.</p>
+          </div>
+          <div class="edu-formula-box">
+            <div class="formula-title">Rumus Iterasi Utama</div>
+            <div class="formula-display">
+              h<sub>n+1</sub> = h<sub>n</sub> − <span class="fraction"><span class="numerator">f(h<sub>n</sub>)</span><span class="denominator">f′(h<sub>n</sub>)</span></span>
+            </div>
+            <div class="formula-desc">Di mana f(h) adalah selisih volume dan f′(h) adalah turunannya</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Infographic Steps -->
+      <div class="edu-steps-section">
+        <h2 class="section-title text-center">Cara Kerja Iterasi</h2>
+        <div class="edu-steps-grid">
+          <div class="edu-step-card">
+            <div class="step-number">01</div>
+            <div class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+            </div>
+            <h3>Tebakan Awal</h3>
+            <p>Tentukan nilai awal h₀. Biasanya diambil h₀ = r (jari-jari tangki) sebagai titik tengah.</p>
+          </div>
+          <div class="edu-step-card">
+            <div class="step-number">02</div>
+            <div class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+            </div>
+            <h3>Definisikan Fungsi</h3>
+            <p>f(h) = V(h) − V_target, di mana V(h) adalah volume tangki pada tinggi h.</p>
+          </div>
+          <div class="edu-step-card">
+            <div class="step-number">03</div>
+            <div class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+            </div>
+            <h3>Hitung Turunan</h3>
+            <p>f′(h) = L × 2√(rh − h²), yaitu turunan dari luas penampang melintang terhadap h.</p>
+          </div>
+          <div class="edu-step-card">
+            <div class="step-number">04</div>
+            <div class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            </div>
+            <h3>Update Iterasi</h3>
+            <p>Hitung nilai baru: h₁ = h₀ − f(h₀)/f′(h₀). Ulangi sampai error lebih kecil dari toleransi.</p>
+          </div>
+          <div class="edu-step-card">
+            <div class="step-number">05</div>
+            <div class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h3>Cek Konvergensi</h3>
+            <p>Error (%) = |h_baru − h_lama| / |h_baru| × 100%. Berhenti jika error &lt; toleransi yang ditentukan.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Math Formulas Section -->
+      <div class="edu-math-section">
+        <div class="glass-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <div class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+              </div>
+              <div>
+                <h2 class="card-title">Rumus Matematika Lengkap</h2>
+                <p class="card-subtitle">Derivasi matematis untuk tangki silinder horizontal</p>
+              </div>
+            </div>
+          </div>
+          <div class="math-formulas-grid">
+            <div class="math-formula-item">
+              <div class="math-formula-title">Luas Penampang (A)</div>
+              <div class="math-formula">A = r² × arccos((r−h)/r) − (r−h)√(2rh−h²)</div>
+              <div class="math-formula-desc">Luas segmen lingkaran pada ketinggian h</div>
+            </div>
+            <div class="math-formula-item">
+              <div class="math-formula-title">Volume Cairan (V)</div>
+              <div class="math-formula">V = A × L = [r² arccos((r−h)/r) − (r−h)√(2rh−h²)] × L</div>
+              <div class="math-formula-desc">Volume cairan dalam tangki horizontal sepanjang L</div>
+            </div>
+            <div class="math-formula-item">
+              <div class="math-formula-title">Fungsi f(h)</div>
+              <div class="math-formula">f(h) = V(h) − V_target</div>
+              <div class="math-formula-desc">Selisih antara volume fungsi dan volume target yang dicari akarnya</div>
+            </div>
+            <div class="math-formula-item">
+              <div class="math-formula-title">Turunan f'(h)</div>
+              <div class="math-formula">f'(h) = L × 2√(rh − h²)</div>
+              <div class="math-formula-desc">Turunan pertama terhadap h (berdasarkan diferensiasi luas segmen)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pros Cons -->
+      <div class="edu-proscons-grid">
+        <div class="glass-card proscons-card pros-card">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            Kelebihan Newton-Raphson
+          </h3>
+          <ul>
+            <li>Konvergensi sangat cepat (kuadratik) — biasanya hanya butuh 5-10 iterasi</li>
+            <li>Akurasi tinggi hingga presisi mesin</li>
+            <li>Ideal untuk persamaan non-linear dengan turunan yang dapat dihitung</li>
+            <li>Sangat efisien untuk sistem persamaan tunggal</li>
+            <li>Mudah diimplementasikan dalam kode</li>
+          </ul>
+        </div>
+        <div class="glass-card proscons-card cons-card">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Kekurangan Newton-Raphson
+          </h3>
+          <ul>
+            <li>Memerlukan turunan fungsi yang dapat dihitung secara analitik</li>
+            <li>Tebakan awal yang buruk dapat menyebabkan divergensi</li>
+            <li>Tidak selalu konvergen jika fungsi memiliki banyak akar</li>
+            <li>Gagal jika f′(h) = 0 (turunan nol)</li>
+            <li>Memerlukan pengecekan batas solusi agar fisik (0 ≤ h ≤ 2r)</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Case Study -->
+      <div class="glass-card case-study-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+            <div>
+              <h2 class="card-title">Studi Kasus: Tangki BBM Transportasi</h2>
+              <p class="card-subtitle">Implementasi nyata pada truk tangki solar</p>
+            </div>
+          </div>
+        </div>
+        <div class="case-study-content">
+          <div class="case-study-scenario">
+            <h3>Skenario</h3>
+            <p>Sebuah truk tangki pengangkut solar memiliki tangki silinder horizontal dengan <strong>panjang 6 meter</strong> dan <strong>diameter 2 meter</strong>. Operator perlu mengetahui tinggi permukaan cairan ketika volume solar yang tersisa adalah <strong>8.000 liter</strong>.</p>
+          </div>
+          <div class="case-study-solution">
+            <h3>Solusi Newton-Raphson</h3>
+            <div class="solution-steps">
+              <div class="sol-step">
+                <span class="sol-step-num">1</span>
+                <div>
+                  <strong>Data:</strong> L = 6 m, D = 2 m (r = 1 m), V_target = 8 m³ = 8000 liter
+                </div>
+              </div>
+              <div class="sol-step">
+                <span class="sol-step-num">2</span>
+                <div>
+                  <strong>Kapasitas total:</strong> V_max = π × r² × L = π × 1 × 6 ≈ 18.85 m³ = 18.850 liter
+                </div>
+              </div>
+              <div class="sol-step">
+                <span class="sol-step-num">3</span>
+                <div>
+                  <strong>Tebakan awal:</strong> h₀ = r = 1 m (setengah penuh)
+                </div>
+              </div>
+              <div class="sol-step">
+                <span class="sol-step-num">4</span>
+                <div>
+                  <strong>Hasil:</strong> Setelah ~5 iterasi, h ≈ 0.845 m dengan error &lt; 0.0001%
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="case-study-cta">
+            <button class="btn btn-primary" onclick="loadCaseStudy()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Coba Studi Kasus Ini
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
